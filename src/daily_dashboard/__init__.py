@@ -1,6 +1,8 @@
+from daily_dashboard.api import fetch_usd_pkr
 from daily_dashboard.cards import DollarCard
 
 
 def main() -> None:
-    card = DollarCard(100)
+    rate = fetch_usd_pkr()
+    card = DollarCard(rate)
     card.show()
