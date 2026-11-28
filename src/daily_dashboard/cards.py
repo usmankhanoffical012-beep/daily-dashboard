@@ -20,5 +20,5 @@ class DollarCard(Card):
         self.__rate = rate
 
     def get_text(self):
-                return (f"1 USD = {self.__rate:.2f} PKR\n"
+        return (f"1 USD = {self.__rate:.2f} PKR\n"
                 "Rates By Exchange Rate API: https://www.exchangerate-api.com")
