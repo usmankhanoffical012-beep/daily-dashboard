@@ -62,3 +62,8 @@ class HijriCard(Card):
         return (f"{self.__day} {self.__month} {self.__year} AH\n"
                 "Calendar-based date. It can differ by one day from "
                 "Pakistan's moon sighting.")
+
+
+class ErrorCard(Card):
+    def get_text(self):
+        return "Could not load this card right now."

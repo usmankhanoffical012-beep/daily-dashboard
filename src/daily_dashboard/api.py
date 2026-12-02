@@ -1,7 +1,5 @@
 from datetime import datetime
 
-import httpx
-
 DOLLAR_URL = "https://open.er-api.com/v6/latest/USD"
 GEO_URL = "https://geocoding-api.open-meteo.com/v1/search"
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
@@ -9,16 +7,16 @@ AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 HIJRI_URL = "https://api.aladhan.com/v1/gToH"
 
 
-def fetch_usd_pkr():
-    response = httpx.get(DOLLAR_URL, timeout=10)
+async def fetch_usd_pkr(client):
+    response = await client.get(DOLLAR_URL)
     response.raise_for_status()
     data = response.json()
     return data["rates"]["PKR"]
 
 
-def find_city(name):
+async def find_city(client, name):
     params = {"name": name, "count": 1, "countryCode": "PK"}
-    response = httpx.get(GEO_URL, params=params, timeout=10)
+    response = await client.get(GEO_URL, params=params)
     response.raise_for_status()
     results = response.json().get("results")
     if not results:
@@ -27,23 +25,23 @@ def find_city(name):
     return place["name"], place["latitude"], place["longitude"]
 
 
-def fetch_weather(lat, lon):
+async def fetch_weather(client, lat, lon):
     params = {"latitude": lat, "longitude": lon, "current": "temperature_2m"}
-    response = httpx.get(WEATHER_URL, params=params, timeout=10)
+    response = await client.get(WEATHER_URL, params=params)
     response.raise_for_status()
     return response.json()["current"]["temperature_2m"]
 
 
-def fetch_air_quality(lat, lon):
+async def fetch_air_quality(client, lat, lon):
     params = {"latitude": lat, "longitude": lon, "current": "us_aqi"}
-    response = httpx.get(AIR_URL, params=params, timeout=10)
+    response = await client.get(AIR_URL, params=params)
     response.raise_for_status()
     return response.json()["current"]["us_aqi"]
 
 
-def fetch_hijri_today():
+async def fetch_hijri_today(client):
     today = datetime.now().strftime("%d-%m-%Y")
-    response = httpx.get(f"{HIJRI_URL}/{today}", timeout=10)
+    response = await client.get(f"{HIJRI_URL}/{today}")
     response.raise_for_status()
     hijri = response.json()["data"]["hijri"]
     return hijri["day"], hijri["month"]["en"], hijri["year"]
