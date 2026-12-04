@@ -3,6 +3,7 @@ import sys
 import time
 
 import httpx
+from pydantic import ValidationError
 
 from daily_dashboard.api import (
     fetch_air_quality,
@@ -11,7 +12,15 @@ from daily_dashboard.api import (
     fetch_weather,
     find_city,
 )
-from daily_dashboard.cards import DollarCard, ErrorCard, HijriCard, WeatherCard
+from daily_dashboard.cards import (
+    DollarCard,
+    ErrorCard,
+    HijriCard,
+    WeatherCard,
+    stream_cards,
+)
+from daily_dashboard.decorators import TIMINGS
+from daily_dashboard.storage import RESULTS_FILE, save_results
 
 
 def build_cards(city, rate, temperature, aqi, hijri):
@@ -52,7 +61,7 @@ async def load_cards(city_name):
             fetch_hijri_today(client),
             return_exceptions=True,
         )
-    return build_cards(city, rate, temperature, aqi, hijri)
+    return city, build_cards(city, rate, temperature, aqi, hijri)
 
 
 def main() -> None:
@@ -65,17 +74,31 @@ def main() -> None:
 
     try:
         start = time.perf_counter()
-        cards = asyncio.run(load_cards(city_name))
+        result = asyncio.run(load_cards(city_name))
         elapsed = time.perf_counter() - start
     except httpx.HTTPError:
         print("Could not look up the city. Please check your internet connection and try again.")
         return
+    except ValidationError:
+        print("The city service sent data in an unexpected format. Please try again later.")
+        return
 
-    if cards is None:
+    if result is None:
         print(f"Could not find '{city_name}' in Pakistan. Please check the spelling.")
         return
 
-    for card in cards:
+    city, cards = result
+    for card in stream_cards(cards):
         card.show()
         print()
+
+    try:
+        save_results(city, cards)
+        print(f"Results saved to {RESULTS_FILE}")
+    except OSError:
+        print("Could not save the results file.")
+
+    print("Time taken by each API call (they run together):")
+    for name, seconds in TIMINGS.items():
+        print(f"  {name}: {seconds:.2f} seconds")
     print(f"Loaded in {elapsed:.2f} seconds")

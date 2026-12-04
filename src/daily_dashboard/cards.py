@@ -13,6 +13,9 @@ class Card(ABC):
         print(f"--- {self.title} ---")
         print(self.get_text())
 
+    def to_dict(self):
+        return {"title": self.title, "text": self.get_text()}
+
 
 class DollarCard(Card):
     def __init__(self, rate):
@@ -67,3 +70,8 @@ class HijriCard(Card):
 class ErrorCard(Card):
     def get_text(self):
         return "Could not load this card right now."
+
+
+def stream_cards(cards):
+    for card in cards:
+        yield card
